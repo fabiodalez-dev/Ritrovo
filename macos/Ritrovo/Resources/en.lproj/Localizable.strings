@@ -1,5 +1,5 @@
-/* Ritrovo interface text, English (the development language). Keys are the English text used in the sources
-   (String(localized:), SwiftUI literals); %@ marks an inserted value. */
+/* Ritrovo interface text, English (the development language). Keys are the
+   English text used in the sources; %@ marks an inserted value. */
 
 "%@ (resumed)" = "%@ (resumed)";
 "%@ duplicates moved to the Duplicates folder." = "%@ duplicates moved to the Duplicates folder.";
@@ -81,6 +81,7 @@
 "Deep" = "Deep";
 "Default formats" = "Default formats";
 "Destination" = "Destination";
+"Destination full" = "Destination full";
 "Detailed log" = "Detailed log";
 "Detected automatically" = "Detected automatically";
 "Dimensions read from JPG, PNG, GIF, BMP, ICO, WebP, PSD and PCX; for RAW and TIFF the file size applies. An image with unreadable dimensions is always recovered." = "Dimensions read from JPG, PNG, GIF, BMP, ICO, WebP, PSD and PCX; for RAW and TIFF the file size applies. An image with unreadable dimensions is always recovered.";
@@ -109,6 +110,7 @@
 "Formatted FAT partition" = "Formatted FAT partition";
 "Free software, GNU General Public License version 2 or later, without any warranty." = "Free software, GNU General Public License version 2 or later, without any warranty.";
 "Free space only" = "Free space only";
+"Go back without waiting" = "Go back without waiting";
 "Heads" = "Heads";
 "Icons, previews and website images too." = "Icons, previews and website images too.";
 "Ignores the partitions: useful if the table is damaged or after a reformat." = "Ignores the partitions: useful if the table is damaged or after a reformat.";
@@ -118,12 +120,15 @@
 "in progress" = "in progress";
 "internal disk" = "internal disk";
 "Invalid AppleScript" = "Invalid AppleScript";
+"It is waiting for the disk to answer. It is forced to stop 30 seconds after the request; a damaged disk can hold it longer, until the read in progress returns." = "It is waiting for the disk to answer. It is forced to stop 30 seconds after the request; a damaged disk can hold it longer, until the read in progress returns.";
 "Keep corrupted files" = "Keep corrupted files";
 "Keeps everything it finds, incomplete files too. Faster, more files to browse." = "Keeps everything it finds, incomplete files too. Faster, more files to browse.";
 "Language" = "Language";
 "Largest" = "Largest";
 "Last found" = "Last found";
+"Less than %@ free on the destination: stopping the recovery." = "Less than %@ free on the destination: stopping the recovery.";
 "Less than 1 GB free" = "Less than 1 GB free";
+"Less than 1 GB free on the destination. Free some space or choose another destination, then resume." = "Less than 1 GB free on the destination. Free some space or choose another destination, then resume.";
 "License text" = "License text";
 "Linux file system" = "Linux file system";
 "List saved: %@" = "List saved: %@";
@@ -221,11 +226,12 @@
 "Stopping" = "Stopping";
 "Stopping…" = "Stopping…";
 "System language" = "System language";
+"The destination is full" = "The destination is full";
 "The destination would fill up in a few minutes." = "The destination would fill up in a few minutes.";
 "The disk did not answer for 20 minutes. It may be damaged or in use by another program." = "The disk did not answer for 20 minutes. It may be damaged or in use by another program.";
 "The disk has unreadable sectors. Better to stop, copy it into an image and recover from the copy: this way the disk is read only once." = "The disk has unreadable sectors. Better to stop, copy it into an image and recover from the copy: this way the disk is read only once.";
 "The disk is answering slowly" = "The disk is answering slowly";
-"The disk is not answering: go back" = "The disk is not answering: go back";
+"The engine has not stopped yet (%@ s)" = "The engine has not stopped yet (%@ s)";
 "The folder holds no recovered files." = "The folder holds no recovered files.";
 "The folder is on the disk being recovered" = "The folder is on the disk being recovered";
 "The image holds the part of the disk already read." = "The image holds the part of the disk already read.";
@@ -233,6 +239,7 @@
 "The recovery engine is missing from the app bundle. Reinstall Ritrovo." = "The recovery engine is missing from the app bundle. Reinstall Ritrovo.";
 "The recovery stopped" = "The recovery stopped";
 "The recovery stopped (code %@)." = "The recovery stopped (code %@).";
+"The recovery stopped and its progress is saved. Free some space, or choose another destination, then resume it from the sidebar." = "The recovery stopped and its progress is saved. Free some space, or choose another destination, then resume it from the sidebar.";
 "The recovery was abandoned: the disk was not answering. The process ends as soon as the disk returns the read in progress." = "The recovery was abandoned: the disk was not answering. The process ends as soon as the disk returns the read in progress.";
 "The saved files would overwrite the ones to recover. Choose a folder on another disk." = "The saved files would overwrite the ones to recover. Choose a folder on another disk.";
 "The saved session cannot be read." = "The saved session cannot be read.";

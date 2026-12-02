@@ -284,6 +284,32 @@ enum SelfTest {
         model.alert = nil
         model.forget(evilEntry)
 
+        // 11c. Destination full: with RITROVO_SELFTEST_FULL_DEST (a small
+        // volume) and RITROVO_SELFTEST_FULL_IMAGE (more data than it holds),
+        // the recovery stops by itself, keeps its session and can be resumed.
+        let env = ProcessInfo.processInfo.environment
+        if let small = env["RITROVO_SELFTEST_FULL_DEST"], let bigImage = env["RITROVO_SELFTEST_FULL_IMAGE"] {
+            let saved = model.destination
+            model.destination = URL(fileURLWithPath: small)
+            model.addImage(URL(fileURLWithPath: bigImage))
+            _ = await waitUntil(30) { model.selectedPartition != nil }
+            // The 1 GB check of the start button is about real disks: bypass it
+            // by starting the session the way startRecovery does.
+            model.startRecovery(ignoringFreeSpace: true)
+            if let full = model.session {
+                let ended = await waitUntil(60) { !full.isActive }
+                check(ended, "destination full: the recovery ends by itself")
+                check(full.destinationFull, "destination full: detected")
+                if case .finished = full.state { check(true, "destination full: stopped, not failed") } else { check(false, "destination full: state \(full.state)") }
+                check(fm.fileExists(atPath: full.sessionDir.appendingPathComponent(".ritrovo.ses").path), "destination full: session saved")
+                check(model.history.first.map(model.canResume) == true, "destination full: can be resumed")
+                await snapshot("11c-destination-full")
+                if let entry = model.history.first { model.forget(entry) }
+                model.closeSession()
+            } else { check(false, "destination full: session started") }
+            model.destination = saved
+        }
+
         // 12. Dark appearance
         NSApp.appearance = NSAppearance(named: .darkAqua)
         model.select(nil)

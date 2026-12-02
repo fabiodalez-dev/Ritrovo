@@ -27,7 +27,7 @@ Ritrovo is a native macOS app (SwiftUI) for recovering photos, videos and docume
 
 ## Tests
 
-- `cd macos/Ritrovo && swift run RitrovoCoreTests`: logic tests. A base suite plus 57 named tests (`Tests/RitrovoCoreTests/ReviewTests.swift`) for formats, categories, filters and sorting, partitions, the engine command line, JSON events, incremental log reading, folder scanning, organizer, duplicates, CSV, speed, history, saved settings, resume sessions, gallery selection, privileges and shell quoting.
+- `cd macos/Ritrovo && swift run RitrovoCoreTests`: logic tests. A base suite plus 60 named tests (`Tests/RitrovoCoreTests/ReviewTests.swift`) for formats, categories, filters and sorting, partitions, the engine command line, JSON events, incremental log reading, folder scanning, organizer, duplicates, CSV, speed, history, saved settings, resume sessions, gallery selection, privileges and shell quoting.
 - End to end self test of the installed app, without clicks, with a screenshot of every screen. The disk images come from a script, no administrator rights needed:
 
 ```sh
@@ -35,7 +35,7 @@ python3 macos/tools/make_selftest_images.py /tmp/ritrovo-fixtures
 RITROVO_SELFTEST="/tmp/ritrovo self test" RITROVO_SELFTEST_IMAGE=/tmp/ritrovo-fixtures/selftest.img RITROVO_SELFTEST_FAT=/tmp/ritrovo-fixtures/fat.img /Applications/Ritrovo.app/Contents/MacOS/Ritrovo
 ```
 
-The output folder has a space on purpose: the resume step then covers paths with spaces. The result is in `report.txt` next to the screenshots.
+The output folder has a space on purpose: the resume step then covers paths with spaces. To cover a full destination too, add `RITROVO_SELFTEST_FULL_DEST=<a small volume, a few MB>` and `RITROVO_SELFTEST_FULL_IMAGE=<an image with more data than it holds>`: the recovery must stop by itself with its session saved. The result is in `report.txt` next to the screenshots.
 
 ## Security
 
@@ -58,7 +58,7 @@ The result is `build-macos/app/Ritrovo.app` and a DMG, universal (Apple Silicon 
 
 English is the development language: the keys in the sources are the English text, `Resources/en.lproj` and `Resources/it.lproj` hold `Localizable.strings` and `InfoPlist.strings`. Text outside SwiftUI literals goes through `loc(...)` (RitrovoCore). Counts use two keys, one for 1 and one for the others ("1 file found", "%@ files found"), so both languages read right. The language chosen in Settings is written to `AppleLanguages` in the app's defaults and applied when the app starts.
 
-To check that nothing is missing, run the app in a language with `-NSShowNonLocalizedStrings YES`: macOS logs every key without a translation.
+`python3 macos/tools/check_strings.py` lists the keys used in the sources and missing from the Italian file (`--fix-en` rewrites the English file from it). At run time, `-NSShowNonLocalizedStrings YES` makes macOS log every key without a translation.
 
 ## License
 

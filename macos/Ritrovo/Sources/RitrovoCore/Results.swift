@@ -391,6 +391,20 @@ public struct SpeedMeter {
     }
 }
 
+// MARK: - Destination space
+
+public enum DestinationSpace {
+    /// Below this the recovery stops by itself, with its session saved: the
+    /// engine needs room to finish the file it is writing and the session.
+    public static let minimumFree: Int64 = 300_000_000
+
+    /// Engine messages that mean the destination is full.
+    public static func isFullMessage(_ message: String) -> Bool {
+        message.contains("No space left on device") || message.contains("Not enough free space on the destination")
+            || message.contains("not enough free space")
+    }
+}
+
 // MARK: - History
 
 public struct HistoryEntry: Codable, Identifiable, Equatable {
@@ -400,13 +414,18 @@ public struct HistoryEntry: Codable, Identifiable, Equatable {
     public var date: Date
     public var totalFiles: Int
     public var completed: Bool
+    /// Device or image the recovery read. A resumed run may record a
+    /// temporary link in its session file (see SessionFile): this keeps the
+    /// real path for the next resume. Absent in entries saved before 0.4.1.
+    public var device: String?
 
-    public init(path: String, sourceName: String, date: Date, totalFiles: Int, completed: Bool) {
+    public init(path: String, sourceName: String, date: Date, totalFiles: Int, completed: Bool, device: String? = nil) {
         self.path = path
         self.sourceName = sourceName
         self.date = date
         self.totalFiles = totalFiles
         self.completed = completed
+        self.device = device
     }
 
     /// Newest first, one entry per folder, at most `limit`.

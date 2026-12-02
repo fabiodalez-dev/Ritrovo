@@ -319,11 +319,15 @@ final class AppModel: ObservableObject {
 
     // MARK: Recovery
 
-    func startRecovery() {
-        guard canStart, let source = selectedSource, let part = selectedPartition,
+    func startRecovery() { startRecovery(ignoringFreeSpace: false) }
+
+    /// `ignoringFreeSpace` is for the self test of a full destination only.
+    func startRecovery(ignoringFreeSpace: Bool) {
+        let ready = ignoringFreeSpace ? (selectedPartition != nil && destination != nil && !options.enabledFormats.isEmpty && !isBusy) : canStart
+        guard ready, let source = selectedSource, let part = selectedPartition,
               let dir = sessionFolder("Ritrovo", source.name) else { return }
         let command = CommandBuilder.command(partitionOrder: part.order, options: options, catalog: catalog)
-        let session = RecoverySession(sourceName: source.name, sessionDir: dir)
+        let session = RecoverySession(sourceName: source.name, sourceDevice: source.target, sessionDir: dir)
         session.onProgress = { s in Dock.badge(s.totalFiles) }
         session.onFinish = { [weak self] s in self?.recoveryFinished(s) }
         do {
@@ -343,32 +347,45 @@ final class AppModel: ObservableObject {
 
     func resume(_ entry: HistoryEntry) {
         guard !isBusy, canResume(entry) else { return }
+        // A recovery stopped because the destination was full must not start
+        // again on the same full disk.
+        if destinationTooFull {
+            alert = loc("Less than 1 GB free on the destination. Free some space or choose another destination, then resume.")
+            return
+        }
         let saved = URL(fileURLWithPath: entry.path).appendingPathComponent(".ritrovo.ses")
         guard let text = try? String(contentsOf: saved, encoding: .utf8), let ctl = try? Runner.controlDir() else {
             alert = loc("The saved session cannot be read.")
             return
         }
+        guard let recorded = SessionFile.prepare(text)?.device else {
+            alert = loc("The saved session is not valid.")
+            return
+        }
+        // The real device: kept in the history since 0.4.1. A session saved by
+        // a resumed run records the temporary link it was given instead.
+        let device = entry.device ?? recorded
         // An image path with a space is given to the engine through a link
         // without spaces in the app's private folder. Only for files the user
         // can read: a physical disk (/dev/rdiskN) has no spaces anyway.
         let link = ctl.appendingPathComponent("sorgente")
-        guard let prepared = SessionFile.prepare(text, alias: { device in
-            guard device.contains(" "), FileManager.default.isReadableFile(atPath: device),
-                  (try? FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: device)) != nil else { return nil }
-            return link.path
-        }) else {
+        var target = device
+        if device.contains(" "), FileManager.default.isReadableFile(atPath: device),
+           (try? FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: device)) != nil {
+            target = link.path
+        }
+        guard let prepared = SessionFile.prepare(text, alias: { $0 == target ? nil : target }) else {
             alert = loc("The saved session is not valid.")
             return
         }
-        let target = prepared.device.contains(" ") && FileManager.default.fileExists(atPath: link.path) ? link.path : prepared.device
         let seed = ctl.appendingPathComponent("resume.ses")
         do { try prepared.text.write(to: seed, atomically: true, encoding: .utf8) } catch { alert = error.localizedDescription; return }
         guard let dir = sessionFolder("Ritrovo", loc("\(entry.sourceName) (resumed)")) else { return }
-        let session = RecoverySession(sourceName: entry.sourceName, sessionDir: dir)
+        let session = RecoverySession(sourceName: entry.sourceName, sourceDevice: device, sessionDir: dir)
         session.onProgress = { s in Dock.badge(s.totalFiles) }
         session.onFinish = { [weak self] s in self?.recoveryFinished(s) }
         do {
-            try session.start(target: target, command: "", needsAdmin: !FileManager.default.isReadableFile(atPath: prepared.device),
+            try session.start(target: target, command: "", needsAdmin: !FileManager.default.isReadableFile(atPath: device),
                               verbose: options.verboseLog, resumeFrom: seed)
             self.session = session
             record(session, completed: false)
@@ -384,17 +401,17 @@ final class AppModel: ObservableObject {
 
     private func record(_ s: RecoverySession, completed: Bool) {
         history = HistoryEntry.upsert(HistoryEntry(path: s.sessionDir.path, sourceName: s.sourceName, date: s.startedAt,
-                                                   totalFiles: s.totalFiles, completed: completed), into: history)
+                                                   totalFiles: s.totalFiles, completed: completed, device: s.sourceDevice), into: history)
         saveHistory()
     }
 
     private func recoveryFinished(_ s: RecoverySession) {
         let completed: Bool
-        if case .finished = s.state { completed = !s.stoppedByUser } else { completed = false }
+        if case .finished = s.state { completed = !s.stoppedWithSession } else { completed = false }
         record(s, completed: completed)
         Dock.badge(0)
         Dock.bounce()
-        Notifier.post(title: completed ? loc("Recovery completed") : loc("Recovery stopped"),
+        Notifier.post(title: completed ? loc("Recovery completed") : s.destinationFull ? loc("Destination full") : loc("Recovery stopped"),
                       body: "\(s.sourceName): \(Count.filesFound(s.totalFiles))")
     }
 

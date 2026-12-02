@@ -179,7 +179,10 @@ struct Notice: View {
             Image(systemName: symbol).foregroundStyle(color).font(.system(size: 13, weight: .semibold))
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.ink)
-                if let detail { Text(detail).font(.system(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
+                // No fixedSize: outside a scroll view the split view measures the
+                // detail at its narrowest, a fixed-height text then claims a huge
+                // height and the whole window content is pushed under the toolbar.
+                if let detail { Text(detail).font(.system(size: 11)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading) }
             }
             Spacer(minLength: 0)
         }

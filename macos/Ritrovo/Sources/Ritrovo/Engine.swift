@@ -160,6 +160,8 @@ final class RecoverySession: ObservableObject {
 
     let sessionDir: URL
     let sourceName: String
+    /// Real device or image path, recorded in the history for resuming.
+    let sourceDevice: String
     let startedAt = Date()
     @Published private(set) var state: State = .running
     @Published private(set) var progress: ProgressEvent?
@@ -168,6 +170,9 @@ final class RecoverySession: ObservableObject {
     @Published private(set) var files: [RecoveredFile] = []
     @Published private(set) var lastMessage = ""
     @Published private(set) var stoppedByUser = false
+    /// The destination filled up: the engine stopped (or was stopped) with
+    /// its session saved, the recovery can be resumed elsewhere.
+    @Published private(set) var destinationFull = false
     @Published private(set) var stopRequestedAt: Date?
     @Published private(set) var bytesPerSecond: Double = 0
     @Published private(set) var readErrors = 0
@@ -202,8 +207,15 @@ final class RecoverySession: ObservableObject {
 
     var isActive: Bool { state == .running || state == .stopping }
 
-    init(sourceName: String, sessionDir: URL) {
+    /// Stopped on purpose, by the user or because the destination is full:
+    /// the session is kept and can be resumed.
+    var stoppedWithSession: Bool { stoppedByUser || destinationFull }
+
+    private var pollCount = 0
+
+    init(sourceName: String, sourceDevice: String, sessionDir: URL) {
         self.sourceName = sourceName
+        self.sourceDevice = sourceDevice
         self.sessionDir = sessionDir
         self.tail = JSONLTail(url: sessionDir.appendingPathComponent(".ritrovo-progress.jsonl"))
         self.scanner = RecoveryScanner(sessionDir: sessionDir)
@@ -237,8 +249,13 @@ final class RecoverySession: ObservableObject {
     /// sends it when the stop file appears (it may run as root).
     func stop() {
         guard state == .running else { return }
-        state = .stopping
         stoppedByUser = true
+        requestStop()
+    }
+
+    private func requestStop() {
+        guard state == .running else { return }
+        state = .stopping
         stopRequestedAt = Date()
         FileManager.default.createFile(atPath: stopFile.path, contents: nil)
     }
@@ -294,12 +311,21 @@ final class RecoverySession: ObservableObject {
                 if message.contains("read err") || message.hasPrefix("Error reading") { readErrors += 1 }
                 let text = Format.engineMessage(message)
                 if level == "critical" || level == "error" { lastMessage = text }
+                if DestinationSpace.isFullMessage(message) { destinationFull = true }
                 if level != "info" || message.contains("Pass ") || message.contains("reject") {
                     appendLog(level: level, message: text)
                 }
             default:
                 break
             }
+        }
+        // Every 5 s: stop before the destination is full, while the engine can
+        // still write the file in progress and its session.
+        pollCount += 1
+        if state == .running, pollCount % 10 == 0, let free = DiskTools.freeSpace(at: sessionDir), free < DestinationSpace.minimumFree {
+            destinationFull = true
+            appendLog(level: "warning", message: loc("Less than \(Format.bytes(DestinationSpace.minimumFree)) free on the destination: stopping the recovery."))
+            requestStop()
         }
         let new = scanner.scanNew()
         if !new.isEmpty { files.insert(contentsOf: new.reversed(), at: 0) }
@@ -311,7 +337,10 @@ final class RecoverySession: ObservableObject {
             files = RecoveryScanner.allFiles(in: sessionDir).reversed()
             // The engine's counter restarts after some passes: trust the folder.
             totalFiles = max(totalFiles, files.count)
-            state = code == 0 ? .finished(exitCode: code)
+            // A stop asked for (by the user, or for lack of space) can end with a
+            // forced exit (SIGKILL on a disk that does not answer): it is still
+            // a stop, and the last saved session can be resumed.
+            state = (code == 0 || stoppedWithSession) ? .finished(exitCode: code)
                 : .failed(lastMessage.isEmpty ? loc("The recovery stopped (code \(String(code)))." ) : lastMessage)
             finish()
             return true

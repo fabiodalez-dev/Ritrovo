@@ -47,6 +47,25 @@ struct RecoveryView: View {
                 Notice(kind: .warning, text: Count.readErrors(session.readErrors),
                        detail: loc("The disk has unreadable sectors. Better to stop, copy it into an image and recover from the copy: this way the disk is read only once."))
             }
+            if session.destinationFull {
+                Notice(kind: .warning, text: loc("The destination is full"),
+                       detail: loc("The recovery stopped and its progress is saved. Free some space, or choose another destination, then resume it from the sidebar."))
+            }
+            if session.state == .stopping, let since = session.stopRequestedAt {
+                TimelineView(.periodic(from: since, by: 1)) { context in
+                    let seconds = Int(context.date.timeIntervalSince(since))
+                    if seconds >= 10 {
+                        HStack(alignment: .top, spacing: 12) {
+                            Notice(kind: .warning, text: loc("The engine has not stopped yet (\(String(seconds)) s)"),
+                                   detail: loc("It is waiting for the disk to answer. It is forced to stop 30 seconds after the request; a damaged disk can hold it longer, until the read in progress returns."))
+                            Button("Go back without waiting") {
+                                session.abandon()
+                                model.closeSession()
+                            }
+                        }
+                    }
+                }
+            }
             if case .failed(let message) = session.state {
                 Notice(kind: .danger, text: loc("The recovery stopped"), detail: message)
             }
@@ -56,16 +75,6 @@ struct RecoveryView: View {
     @ViewBuilder private var actions: some View {
         HStack(spacing: 8) {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([session.sessionDir]) }
-            if session.state == .stopping, let since = session.stopRequestedAt {
-                TimelineView(.periodic(from: since, by: 1)) { context in
-                    if context.date.timeIntervalSince(since) > 20 {
-                        Button("The disk is not answering: go back") {
-                            session.abandon()
-                            model.closeSession()
-                        }
-                    }
-                }
-            }
             if running {
                 Button(session.state == .stopping ? loc("Stopping…") : loc("Stop")) { session.stop() }
                     .keyboardShortcut(".", modifiers: .command)
@@ -86,7 +95,9 @@ struct RecoveryView: View {
         switch session.state {
         case .running: return loc("Recovery in progress")
         case .stopping: return loc("Stopping")
-        case .finished: return session.stoppedByUser ? loc("Recovery stopped") : loc("Recovery completed")
+        case .finished:
+            if session.destinationFull { return loc("Destination full") }
+            return session.stoppedByUser ? loc("Recovery stopped") : loc("Recovery completed")
         case .failed: return loc("Recovery stopped")
         }
     }
@@ -113,7 +124,7 @@ struct RecoveryView: View {
         } else if let t = Format.engineDuration(session.progress?.elapsed) {
             parts.append(loc("took \(Format.duration(t))"))
         }
-        if !running && session.stoppedByUser { parts.append(loc("can be resumed from the sidebar")) }
+        if !running && session.stoppedWithSession { parts.append(loc("can be resumed from the sidebar")) }
         if running && session.progress == nil { return loc("Starting the recovery…") }
         return parts.joined(separator: "  ·  ")
     }
@@ -213,7 +224,7 @@ struct ResultsView: View {
                     Panel(padding: 14) {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Files are moved into folders by type, such as “By type/Photos/jpg”, inside the recovery folder. No file is deleted.")
-                                .font(.system(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                                .font(.system(size: 12)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
                             Toggle("Rename photos after their capture date (2021-07-14 18.30.05.jpg)", isOn: $renameByDate)
                                 .toggleStyle(.checkbox)
                             HStack {
@@ -288,7 +299,7 @@ struct CloneView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.ink)
-            Text(detail).font(.system(size: 13)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.system(size: 13)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
             ProgressTrack(fraction: clone.state == .finished ? 1 : clone.fraction)
             Text(facts).font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.ink2)
             if case .failed(let message) = clone.state { Notice(kind: .danger, text: loc("Copy stopped"), detail: message) }

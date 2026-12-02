@@ -81,6 +81,7 @@
 "Deep" = "Approfondita";
 "Default formats" = "Formati predefiniti";
 "Destination" = "Destinazione";
+"Destination full" = "Destinazione piena";
 "Detailed log" = "Registro dettagliato";
 "Detected automatically" = "Rilevata automaticamente";
 "Dimensions read from JPG, PNG, GIF, BMP, ICO, WebP, PSD and PCX; for RAW and TIFF the file size applies. An image with unreadable dimensions is always recovered." = "Dimensioni lette da JPG, PNG, GIF, BMP, ICO, WebP, PSD e PCX; per RAW e TIFF vale la dimensione del file. Un'immagine con dimensioni illeggibili viene sempre recuperata.";
@@ -109,6 +110,7 @@
 "Formatted FAT partition" = "Partizione FAT formattata";
 "Free software, GNU General Public License version 2 or later, without any warranty." = "Software libero, GNU General Public License versione 2 o successiva, senza alcuna garanzia.";
 "Free space only" = "Solo lo spazio libero";
+"Go back without waiting" = "Torna indietro senza aspettare";
 "Heads" = "Testine";
 "Icons, previews and website images too." = "Anche icone, anteprime e immagini dei siti web.";
 "Ignores the partitions: useful if the table is damaged or after a reformat." = "Ignora le partizioni: utile se la tabella è danneggiata o dopo una riformattazione.";
@@ -118,12 +120,15 @@
 "in progress" = "in corso";
 "internal disk" = "disco interno";
 "Invalid AppleScript" = "AppleScript non valido";
+"It is waiting for the disk to answer. It is forced to stop 30 seconds after the request; a damaged disk can hold it longer, until the read in progress returns." = "Sta aspettando che il disco risponda. Viene fermato a forza 30 secondi dopo la richiesta; un disco danneggiato può trattenerlo più a lungo, finché la lettura in corso non termina.";
 "Keep corrupted files" = "Conserva i file danneggiati";
 "Keeps everything it finds, incomplete files too. Faster, more files to browse." = "Tiene tutto quello che trova, anche file incompleti. Più veloce, più file da sfogliare.";
 "Language" = "Lingua";
 "Largest" = "Più grandi";
 "Last found" = "Ultimi trovati";
+"Less than %@ free on the destination: stopping the recovery." = "Meno di %@ liberi sulla destinazione: il recupero viene fermato.";
 "Less than 1 GB free" = "Meno di 1 GB libero";
+"Less than 1 GB free on the destination. Free some space or choose another destination, then resume." = "Meno di 1 GB libero sulla destinazione. Libera spazio o scegli un'altra destinazione, poi riprendi.";
 "License text" = "Testo della licenza";
 "Linux file system" = "File system Linux";
 "List saved: %@" = "Elenco salvato: %@";
@@ -221,11 +226,12 @@
 "Stopping" = "Arresto in corso";
 "Stopping…" = "Arresto…";
 "System language" = "Lingua di sistema";
+"The destination is full" = "La destinazione è piena";
 "The destination would fill up in a few minutes." = "La destinazione si riempirebbe in pochi minuti.";
 "The disk did not answer for 20 minutes. It may be damaged or in use by another program." = "Il disco non ha risposto in 20 minuti. Potrebbe essere danneggiato o in uso da un altro programma.";
 "The disk has unreadable sectors. Better to stop, copy it into an image and recover from the copy: this way the disk is read only once." = "Il disco ha settori illeggibili. Conviene interrompere, copiarlo in un'immagine e recuperare dalla copia: così il disco viene letto una volta sola.";
 "The disk is answering slowly" = "Il disco risponde lentamente";
-"The disk is not answering: go back" = "Il disco non risponde: torna indietro";
+"The engine has not stopped yet (%@ s)" = "Il motore non si è ancora fermato (%@ s)";
 "The folder holds no recovered files." = "La cartella non contiene file recuperati.";
 "The folder is on the disk being recovered" = "La cartella è sul disco da recuperare";
 "The image holds the part of the disk already read." = "L'immagine contiene la parte del disco già letta.";
@@ -233,6 +239,7 @@
 "The recovery engine is missing from the app bundle. Reinstall Ritrovo." = "Il motore di recupero manca nel pacchetto dell'app. Reinstalla Ritrovo.";
 "The recovery stopped" = "Il recupero si è interrotto";
 "The recovery stopped (code %@)." = "Il recupero si è interrotto (codice %@).";
+"The recovery stopped and its progress is saved. Free some space, or choose another destination, then resume it from the sidebar." = "Il recupero si è fermato e il punto raggiunto è salvato. Libera spazio, oppure scegli un'altra destinazione, poi riprendilo dalla barra laterale.";
 "The recovery was abandoned: the disk was not answering. The process ends as soon as the disk returns the read in progress." = "Il recupero è stato abbandonato: il disco non rispondeva. Il processo viene terminato appena il disco restituisce la lettura in corso.";
 "The saved files would overwrite the ones to recover. Choose a folder on another disk." = "I file salvati sovrascriverebbero quelli da ritrovare. Scegli una cartella su un altro disco.";
 "The saved session cannot be read." = "La sessione salvata non è leggibile.";

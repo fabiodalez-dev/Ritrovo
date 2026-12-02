@@ -12,6 +12,16 @@ Tutti i difetti qui sotto sono corretti nella 0.3.0, e la release ne corregge al
 
 Rimangono fuori dalla release, per un vincolo esterno, la firma con Developer ID, la notarizzazione e l'helper privilegiato `SMAppService`: richiedono un account Apple Developer. La localizzazione resta un lavoro futuro: l'app oggi è solo in italiano.
 
+## Stato con la 0.4.1
+
+Una review indipendente del codice della 0.3.0 e della 0.4.0 ha trovato un difetto: la ripresa di un recupero già ripreso falliva quando l'immagine aveva uno spazio nel percorso, perché la sessione salvata conteneva il collegamento temporaneo invece del percorso vero. Ora il percorso vero è salvato nella cronologia. Le altre aree a rischio (percorso privilegiato, lettura della sessione, scansione delle cartelle, traduzioni, cambio di lingua, correzione in C) sono risultate corrette.
+
+Dall'uso reale sono emersi tre difetti, corretti nella 0.4.1:
+
+- **Motore bloccato a disco pieno.** In modalità batch, con la destinazione piena, PhotoRec apriva il selettore di cartelle testuale e girava a vuoto per sempre; lo stesso per il salvataggio della sessione fallito all'arresto. Ora salva la sessione ed esce. Ritrovo controlla anche lo spazio durante il recupero e si ferma sotto i 300 MB liberi.
+- **Interrompi.** Dopo 10 secondi l'app spiega che il motore aspetta il disco e offre di tornare indietro; un arresto forzato conta come interruzione riprendibile, non come errore.
+- **Finestra spostata sotto la barra degli strumenti.** Un avviso con un testo lungo, misurato a larghezza minima, rendeva il contenuto più alto della finestra.
+
 ## Giudizio sintetico
 
 L'app è in ottimo stato per un progetto alla versione 0.2. L'architettura separa bene la logica pura (`RitrovoCore`, senza AppKit) dalla UI, e quasi tutta la logica rischiosa — costruzione della riga di comando del motore, parsing del log JSON, scansione delle cartelle, organizzazione e deduplica — è già isolata e testabile. La sicurezza del percorso privilegiato è pensata con cura: root serve solo a leggere un disco fisico, lo script `ritrovo-run.sh` crea lui la cartella, rifiuta symlink e cartelle preesistenti, e le variabili `RITROVO_*` sono ignorate quando si gira da root. Il testo è coerente, calmo e in italiano, in linea con `PRODUCT.md` e `DESIGN.md`.

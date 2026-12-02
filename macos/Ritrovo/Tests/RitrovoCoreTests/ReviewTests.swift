@@ -658,6 +658,34 @@ func runReviewTests() -> Int {
         try expect(csv.contains("a.txt,recup_dir.1/a.txt,"), csv)
     }
 
+
+    // MARK: - N. Regressione: correzioni della 0.4.1
+
+    Review.test("N1 destinazione piena: riconosciuti i messaggi del motore, vecchio e nuovo") {
+        try expect(DestinationSpace.isFullMessage("Cannot write to file recup_dir.6/f1.dng after 26746880 bytes: No space left on device"), "ENOSPC")
+        try expect(DestinationSpace.isFullMessage("Not enough free space on the destination, recovery stopped."), "messaggio batch")
+        try expect(!DestinationSpace.isFullMessage("Cannot write to file f1.jpg: Permission denied"), "altro errore")
+        try expect(DestinationSpace.minimumFree >= 100_000_000, "soglia")
+    }
+
+    Review.test("N2 cronologia: il dispositivo vero viene salvato; le voci senza dispositivo (0.4.0) si leggono ancora") {
+        let e = HistoryEntry(path: "/r", sourceName: "S", date: now, totalFiles: 1, completed: false, device: "/a b/disk.img")
+        let back = try JSONDecoder().decode(HistoryEntry.self, from: try JSONEncoder().encode(e))
+        try expect(back.device == "/a b/disk.img", "device")
+        let old = Data(#"{"path":"/r","sourceName":"S","date":0,"totalFiles":1,"completed":false}"#.utf8)
+        let legacy = try JSONDecoder().decode(HistoryEntry.self, from: old)
+        try expect(legacy.device == nil && legacy.path == "/r", "voce 0.4.0")
+    }
+
+    Review.test("N3 ripresa di una ripresa: il collegamento morto nella sessione viene sostituito dal dispositivo vero") {
+        let text = "#1\n/var/folders/x/T/ritrovo-ctl-OLD/sorgente partition_none,255,fileopt,search,inter\n0-9\n"
+        guard let recorded = SessionFile.prepare(text)?.device else { throw Expectation(message: "nil", line: #line) }
+        try expect(recorded.hasSuffix("/sorgente"), recorded)
+        let target = "/tmp/ctl-NEW/sorgente"
+        guard let r = SessionFile.prepare(text, alias: { $0 == target ? nil : target }) else { throw Expectation(message: "nil 2", line: #line) }
+        try expect(r.text == "#1\n/tmp/ctl-NEW/sorgente partition_none,255,fileopt,search\n0-9\n", r.text.debugDescription)
+    }
+
     print("\nReview: \(Review.total) test — \(Review.passed) superati, \(Review.failed) falliti, \(Review.known) problemi noti")
     return Review.failed
 }
