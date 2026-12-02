@@ -372,6 +372,15 @@ int photorec(struct ph_param *params, const struct ph_options *options, alloc_da
     switch(ind_stop)
     {
       case PSTATUS_ENOSPC:
+	if(params->cmd_run!=NULL)
+	{
+	  /* Batch mode (/cmd): nobody can choose another destination, the
+	   * menu would wait forever with stdin closed. The session is saved
+	   * above, so the recovery can be resumed once space is freed. */
+	  log_critical("Not enough free space on the destination, recovery stopped.\n");
+	  params->status=STATUS_QUIT;
+	  break;
+	}
 	{ /* no more space */
 #ifdef HAVE_NCURSES
 	  char dst_directory[4096];
@@ -401,7 +410,7 @@ int photorec(struct ph_param *params, const struct ph_options *options, alloc_da
 	}
 	break;
       case PSTATUS_EACCES:
-	if(interface_cannot_create_file()!=0)
+	if(params->cmd_run!=NULL || interface_cannot_create_file()!=0)
 	  params->status=STATUS_QUIT;
 	break;
       case PSTATUS_STOP:
@@ -409,7 +418,7 @@ int photorec(struct ph_param *params, const struct ph_options *options, alloc_da
 	{
 	  /* Failed to save the session! */
 #ifdef HAVE_NCURSES
-	  if(ask_confirmation("PhotoRec has been unable to save its session status. Answer Y to really Quit, N to resume the recovery")!=0)
+	  if(params->cmd_run!=NULL || ask_confirmation("PhotoRec has been unable to save its session status. Answer Y to really Quit, N to resume the recovery")!=0)
 #endif
 	    params->status=STATUS_QUIT;
 	}
@@ -417,7 +426,7 @@ int photorec(struct ph_param *params, const struct ph_options *options, alloc_da
 	{
 	  log_flush();
 #ifdef HAVE_NCURSES
-	  if(need_to_stop!=0 || ask_confirmation("Answer Y to really Quit, N to resume the recovery")!=0)
+	  if(need_to_stop!=0 || params->cmd_run!=NULL || ask_confirmation("Answer Y to really Quit, N to resume the recovery")!=0)
 #endif
 	    params->status=STATUS_QUIT;
 	}
